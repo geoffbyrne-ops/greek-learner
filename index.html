@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ελληνικά — Learn Greek</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Cinzel:wght@400;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --sea: #0d2b45;
+    --deep: #081a2c;
+    --sky: #1a4a6e;
+    --gold: #c9963f;
+    --gold-light: #e8b86d;
+    --marble: #f2ede6;
+    --cream: #faf7f2;
+    --mist: #8aabcc;
+    --correct: #2d7a5a;
+    --wrong: #8b2635;
+    --radius: 12px;
+  }
+
+  body {
+    background: var(--deep);
+    color: var(--marble);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-x: hidden;
+  }
+
+  /* Background texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 20% 0%, rgba(26,74,110,0.5) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 100%, rgba(201,150,63,0.15) 0%, transparent 50%),
+      radial-gradient(ellipse at 50% 50%, rgba(13,43,69,0.8) 0%, transparent 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Wave pattern */
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 200px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 120'%3E%3Cpath d='M0,60 C200,100 400,20 600,60 C800,100 1000,20 1200,60 L1200,120 L0,120 Z' fill='rgba(201,150,63,0.05)'/%3E%3C/svg%3E") repeat-x bottom;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  #app {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 760px;
+    padding: 0 20px 60px;
+  }
+
+  header {
+    text-align: center;
+    padding: 40px 0 30px;
+  }
+
+  .brand {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    color: var(--gold);
+    letter-spacing: 0.08em;
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+
+  .subtitle {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 1.1rem;
+    color: var(--mist);
+    letter-spacing: 0.05em;
+  }
+
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 16px auto;
+    max-width: 300px;
+  }
+
+  .divider::before, .divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(to right, transparent, var(--gold));
+  }
+  .divider::after {
+    background: linear-gradient(to left, transparent, var(--gold));
+  }
+
+  .divider-symbol { color: var(--gold); font-size: 1rem; }
+
+  /* Progress bar */
+  .progress-container {
+    margin-bottom: 24px;
+  }
+
+  .progress-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    color: var(--mist);
+    margin-bottom: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .progress-bar {
+    height: 4px;
+    background: rgba(138,171,204,0.2);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(to right, var(--gold), var(--gold-light));
+    border-radius: 99px;
+    transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* Stats row */
+  .stats-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+
+  .stat-pill {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(201,150,63,0.2);
+    border-radius: 99px;
+    padding: 6px 16px;
+    font-size: 0.8rem;
+    color: var(--mist);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .stat-pill span { color: var(--gold-light); font-weight: 500; }
+
+  /* ===== STUDY PHASE ===== */
+  #study-screen, #test-screen, #complete-screen { display: none; }
+  #study-screen.active, #test-screen.active, #complete-screen.active { display: block; }
+
+  .phase-label {
+    font-family: 'Cinzel', serif;
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    opacity: 0.8;
+  }
+
+  .word-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 14px;
+    margin-bottom: 32px;
+  }
+
+  .word-card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(201,150,63,0.15);
+    border-radius: var(--radius);
+    padding: 20px;
+    transition: all 0.25s ease;
+    animation: cardIn 0.4s ease both;
+    cursor: default;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .word-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(to right, transparent, var(--gold), transparent);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .word-card:hover { border-color: rgba(201,150,63,0.4); transform: translateY(-2px); }
+  .word-card:hover::before { opacity: 1; }
+
+  @keyframes cardIn {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .greek-word {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.65rem;
+    font-weight: 600;
+    color: var(--cream);
+    margin-bottom: 4px;
+    line-height: 1.2;
+  }
+
+  .word-type {
+    font-size: 0.7rem;
+    color: var(--gold);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 10px;
+    opacity: 0.7;
+  }
+
+  .english-word {
+    font-size: 1rem;
+    color: var(--mist);
+    font-weight: 300;
+  }
+
+  .pronunciation {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 0.85rem;
+    color: rgba(138,171,204,0.6);
+    margin-top: 6px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 36px;
+    border: none;
+    border-radius: 99px;
+    font-family: 'Cinzel', serif;
+    font-size: 0.85rem;
+    letter-spacing: 0.12em;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    text-transform: uppercase;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--gold), #a37828);
+    color: var(--deep);
+    font-weight: 600;
+    box-shadow: 0 4px 20px rgba(201,150,63,0.3);
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 28px rgba(201,150,63,0.45);
+  }
+
+  .btn-secondary {
+    background: transparent;
+    border: 1px solid rgba(201,150,63,0.4);
+    color: var(--gold-light);
+  }
+
+  .btn-secondary:hover {
+    background: rgba(201,150,63,0.1);
+    border-color: var(--gold);
+  }
+
+  .btn-center { display: flex; justify-content: center; }
+
+  /* ===== TEST PHASE ===== */
+  .question-counter {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+  }
+
+  .q-dots {
+    display: flex;
+    gap: 6px;
+  }
+
+  .q-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: rgba(138,171,204,0.25);
+    transition: all 0.3s;
+  }
+
+  .q-dot.done { background: var(--gold); }
+  .q-dot.active { background: var(--gold-light); box-shadow: 0 0 8px var(--gold); width: 20px; border-radius: 99px; }
+  .q-dot.correct { background: var(--correct); }
+  .q-dot.wrong { background: var(--wrong); }
+
+  .question-card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(201,150,63,0.2);
+    border-radius: 20px;
+    padding: 40px 32px;
+    text-align: center;
+    margin-bottom: 28px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .question-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 0%, rgba(201,150,63,0.07) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .q-prompt {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    color: var(--mist);
+    margin-bottom: 16px;
+    font-family: 'Cinzel', serif;
+    opacity: 0.7;
+  }
+
+  .q-greek {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(2.8rem, 8vw, 4.5rem);
+    font-weight: 600;
+    color: var(--cream);
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+
+  .q-pronunciation {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 1rem;
+    color: rgba(138,171,204,0.55);
+  }
+
+  .badge-refresher {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 99px;
+    background: rgba(201,150,63,0.15);
+    border: 1px solid rgba(201,150,63,0.3);
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--gold-light);
+    margin-bottom: 14px;
+    font-family: 'Cinzel', serif;
+  }
+
+  .choices {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .choice-btn {
+    background: rgba(255,255,255,0.04);
+    border: 1.5px solid rgba(138,171,204,0.2);
+    border-radius: var(--radius);
+    padding: 16px 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    color: var(--marble);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-align: center;
+    font-weight: 300;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .choice-btn:hover:not(:disabled) {
+    border-color: rgba(201,150,63,0.5);
+    background: rgba(201,150,63,0.08);
+    transform: translateY(-1px);
+  }
+
+  .choice-btn.correct-answer {
+    background: rgba(45,122,90,0.25);
+    border-color: #2d7a5a;
+    color: #7de0b0;
+  }
+
+  .choice-btn.wrong-answer {
+    background: rgba(139,38,53,0.25);
+    border-color: #8b2635;
+    color: #f08090;
+  }
+
+  .choice-btn:disabled { cursor: default; }
+
+  /* Feedback */
+  .feedback-bar {
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    font-size: 1.05rem;
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    border-radius: var(--radius);
+    margin-bottom: 20px;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .feedback-bar.show { opacity: 1; }
+  .feedback-bar.good { color: #7de0b0; }
+  .feedback-bar.bad { color: #f08090; }
+
+  /* Complete screen */
+  .complete-card {
+    text-align: center;
+    padding: 50px 40px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(201,150,63,0.25);
+    border-radius: 24px;
+    animation: cardIn 0.5s ease;
+  }
+
+  .complete-icon {
+    font-size: 3.5rem;
+    margin-bottom: 16px;
+    display: block;
+  }
+
+  .complete-title {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(1.6rem, 4vw, 2.4rem);
+    color: var(--gold);
+    margin-bottom: 10px;
+    letter-spacing: 0.05em;
+  }
+
+  .complete-sub {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 1.15rem;
+    color: var(--mist);
+    margin-bottom: 30px;
+  }
+
+  .score-display {
+    display: flex;
+    justify-content: center;
+    gap: 30px;
+    margin-bottom: 36px;
+  }
+
+  .score-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .score-num {
+    font-family: 'Cinzel', serif;
+    font-size: 2rem;
+    color: var(--gold-light);
+  }
+
+  .score-label {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--mist);
+  }
+
+  .word-card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .speak-btn {
+    background: rgba(201,150,63,0.12);
+    border: 1px solid rgba(201,150,63,0.25);
+    border-radius: 50%;
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--gold);
+    font-size: 0.9rem;
+    transition: all 0.2s ease;
+    padding: 0;
+    flex-shrink: 0;
+  }
+
+  .speak-btn:hover {
+    background: rgba(201,150,63,0.25);
+    border-color: var(--gold);
+    transform: scale(1.1);
+  }
+
+  .speak-btn.speaking {
+    background: rgba(201,150,63,0.3);
+    border-color: var(--gold-light);
+    animation: pulse-speak 0.6s ease infinite alternate;
+  }
+
+  @keyframes pulse-speak {
+    from { box-shadow: 0 0 0 0 rgba(201,150,63,0.4); }
+    to   { box-shadow: 0 0 0 6px rgba(201,150,63,0); }
+  }
+
+  .q-speak-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+    padding: 8px 20px;
+    background: rgba(201,150,63,0.1);
+    border: 1px solid rgba(201,150,63,0.3);
+    border-radius: 99px;
+    color: var(--gold-light);
+    font-family: 'Cinzel', serif;
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-transform: uppercase;
+  }
+
+  .q-speak-btn:hover {
+    background: rgba(201,150,63,0.2);
+    border-color: var(--gold);
+  }
+
+  .q-speak-btn.speaking {
+    background: rgba(201,150,63,0.25);
+    animation: pulse-speak 0.6s ease infinite alternate;
+  }
+
+  .tts-notice {
+    font-size: 0.72rem;
+    color: rgba(138,171,204,0.45);
+    text-align: center;
+    margin-top: 10px;
+    font-style: italic;
+    display: none;
+  }
+
+  .tts-notice.show { display: block; }
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 20px;
+    padding: 16px 20px;
+    background: rgba(201,150,63,0.08);
+    border: 1px solid rgba(201,150,63,0.2);
+    border-radius: var(--radius);
+  }
+
+  .set-emoji { font-size: 1.6rem; }
+
+  .set-info { flex: 1; }
+
+  .set-theme {
+    font-family: 'Cinzel', serif;
+    font-size: 1rem;
+    color: var(--cream);
+    letter-spacing: 0.04em;
+    margin-bottom: 4px;
+  }
+
+  .set-level-stars {
+    display: flex;
+    gap: 3px;
+  }
+
+  .star { font-size: 0.75rem; opacity: 0.3; }
+  .star.lit { opacity: 1; }
+
+  .level-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--gold);
+    margin-left: 6px;
+    font-family: 'Cinzel', serif;
+  }
+
+  @media (max-width: 480px) {
+    .choices { grid-template-columns: 1fr; }
+    .word-grid { grid-template-columns: 1fr 1fr; }
+    .question-card { padding: 28px 20px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">Ελληνικά</div>
+    <div class="subtitle">A journey into the Greek language</div>
+    <div class="divider"><span class="divider-symbol">⋈</span></div>
+  </header>
+
+  <div class="stats-row" id="stats-row">
+    <div class="stat-pill">Mastered: <span id="stat-mastered">0</span></div>
+    <div class="stat-pill">Set <span id="stat-set">1</span> of 13</div>
+    <div class="stat-pill">Level: <span id="stat-level">⭐</span></div>
+    <div class="stat-pill">Streak: <span id="stat-streak">0</span> 🔥</div>
+  </div>
+
+  <div class="progress-container">
+    <div class="progress-labels">
+      <span>Progress</span>
+      <span id="progress-text">0 / 10 words in this set</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+  </div>
+
+  <!-- Study screen -->
+  <div id="study-screen" class="active">
+    <div class="set-header" id="set-header"></div>
+    <div class="phase-label">📖 Study these words</div>
+    <div class="word-grid" id="word-grid"></div>
+    <div class="btn-center">
+      <button class="btn btn-primary" onclick="startTest()">
+        <span>I'm ready to be tested</span>
+        <span>→</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Test screen -->
+  <div id="test-screen">
+    <div class="question-counter">
+      <div class="phase-label" style="margin:0">🏛 Test yourself</div>
+      <div class="q-dots" id="q-dots"></div>
+    </div>
+    <div class="question-card">
+      <div id="refresher-badge" class="badge-refresher" style="display:none">🔄 Refresher</div>
+      <div class="q-prompt">What does this Greek word mean?</div>
+      <div class="q-greek" id="q-greek"></div>
+      <div class="q-pronunciation" id="q-pron"></div>
+      <button class="q-speak-btn" id="q-speak-btn" onclick="speakCurrent()">
+        <span>🔊</span> <span>Hear it</span>
+      </button>
+      <div class="tts-notice" id="tts-notice">Greek voice not available on this device</div>
+    </div>
+    <div class="feedback-bar" id="feedback-bar"></div>
+    <div class="choices" id="choices"></div>
+  </div>
+
+  <!-- Complete screen -->
+  <div id="complete-screen">
+    <div class="complete-card">
+      <span class="complete-icon">🏆</span>
+      <div class="complete-title" id="complete-title"></div>
+      <div class="complete-sub" id="complete-sub"></div>
+      <div class="score-display">
+        <div class="score-item"><div class="score-num" id="sc-correct">0</div><div class="score-label">Correct</div></div>
+        <div class="score-item"><div class="score-num" id="sc-attempts">0</div><div class="score-label">Attempts</div></div>
+        <div class="score-item"><div class="score-num" id="sc-mastered">0</div><div class="score-label">Total Mastered</div></div>
+      </div>
+      <button class="btn btn-primary" onclick="nextSet()">Continue to next set →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Each set has a level (1=beginner→5=advanced) and a theme label shown to the learner
+const SETS_META = [
+  { level: 1, theme: "Absolute Essentials",   emoji: "🌱" },
+  { level: 1, theme: "People & Greetings",    emoji: "👋" },
+  { level: 2, theme: "Numbers & Time",         emoji: "🕐" },
+  { level: 2, theme: "Colours & Descriptions", emoji: "🎨" },
+  { level: 2, theme: "Around the Home",        emoji: "🏠" },
+  { level: 3, theme: "Food & Drink",           emoji: "🍽️" },
+  { level: 3, theme: "Getting Around",         emoji: "🚌" },
+  { level: 3, theme: "Shopping & Money",       emoji: "🛒" },
+  { level: 4, theme: "Feelings & Health",      emoji: "❤️" },
+  { level: 4, theme: "Weather & Nature",       emoji: "🌤️" },
+  { level: 4, theme: "Work & Study",           emoji: "📚" },
+  { level: 5, theme: "Actions & Verbs II",     emoji: "⚡" },
+  { level: 5, theme: "Abstract & Complex",     emoji: "💡" },
+];
+
+const WORDS = [
+  // ── SET 1 · Level 1 · Absolute Essentials ───────────────────────────────
+  { greek: "γεια",        pron: "YAH",          english: "hello / goodbye",       type: "greeting"   },
+  { greek: "ναι",         pron: "NEH",          english: "yes",                   type: "adverb"     },
+  { greek: "όχι",         pron: "O-hee",        english: "no",                    type: "adverb"     },
+  { greek: "ευχαριστώ",   pron: "ef-ha-ree-STO",english: "thank you",             type: "expression" },
+  { greek: "παρακαλώ",    pron: "pa-ra-ka-LO",  english: "please / you're welcome",type: "expression"},
+  { greek: "συγγνώμη",    pron: "seeg-NO-mee",  english: "sorry / excuse me",     type: "expression" },
+  { greek: "νερό",        pron: "ne-RO",        english: "water",                 type: "noun"       },
+  { greek: "φαγητό",      pron: "fa-yee-TO",    english: "food",                  type: "noun"       },
+  { greek: "εντάξει",     pron: "en-DA-xee",    english: "okay / alright",        type: "expression" },
+  { greek: "αντίο",       pron: "an-DEE-o",     english: "goodbye",               type: "greeting"   },
+
+  // ── SET 2 · Level 1 · People & Greetings ────────────────────────────────
+  { greek: "άνδρας",      pron: "AN-dras",      english: "man",                   type: "noun"       },
+  { greek: "γυναίκα",     pron: "yee-NE-ka",    english: "woman",                 type: "noun"       },
+  { greek: "παιδί",       pron: "pe-DEE",       english: "child",                 type: "noun"       },
+  { greek: "φίλος",       pron: "FEE-los",      english: "friend",                type: "noun"       },
+  { greek: "οικογένεια",  pron: "ee-ko-YE-nee-a",english: "family",              type: "noun"       },
+  { greek: "μαμά",        pron: "ma-MA",        english: "mum / mom",             type: "noun"       },
+  { greek: "μπαμπάς",     pron: "ba-BAS",       english: "dad",                   type: "noun"       },
+  { greek: "αδελφός",     pron: "a-del-FOS",    english: "brother",               type: "noun"       },
+  { greek: "αδελφή",      pron: "a-del-FEE",    english: "sister",                type: "noun"       },
+  { greek: "όνομα",       pron: "O-no-ma",      english: "name",                  type: "noun"       },
+
+  // ── SET 3 · Level 2 · Numbers & Time ────────────────────────────────────
+  { greek: "ένα",         pron: "E-na",         english: "one",                   type: "number"     },
+  { greek: "δύο",         pron: "DHEE-o",       english: "two",                   type: "number"     },
+  { greek: "τρία",        pron: "TREE-a",       english: "three",                 type: "number"     },
+  { greek: "τέσσερα",     pron: "TE-se-ra",     english: "four",                  type: "number"     },
+  { greek: "πέντε",       pron: "PEN-de",       english: "five",                  type: "number"     },
+  { greek: "σήμερα",      pron: "SEE-me-ra",    english: "today",                 type: "adverb"     },
+  { greek: "αύριο",       pron: "AV-ree-o",     english: "tomorrow",              type: "adverb"     },
+  { greek: "χθες",        pron: "khthes",       english: "yesterday",             type: "adverb"     },
+  { greek: "ώρα",         pron: "O-ra",         english: "hour / time",           type: "noun"       },
+  { greek: "μέρα",        pron: "ME-ra",        english: "day",                   type: "noun"       },
+
+  // ── SET 4 · Level 2 · Colours & Descriptions ────────────────────────────
+  { greek: "κόκκινο",     pron: "KO-kee-no",    english: "red",                   type: "adjective"  },
+  { greek: "μπλε",        pron: "ble",          english: "blue",                  type: "adjective"  },
+  { greek: "πράσινο",     pron: "PRA-see-no",   english: "green",                 type: "adjective"  },
+  { greek: "άσπρο",       pron: "AS-pro",       english: "white",                 type: "adjective"  },
+  { greek: "μαύρο",       pron: "MAV-ro",       english: "black",                 type: "adjective"  },
+  { greek: "μεγάλος",     pron: "me-GA-los",    english: "big / large",           type: "adjective"  },
+  { greek: "μικρός",      pron: "mee-KROS",     english: "small / little",        type: "adjective"  },
+  { greek: "καλός",       pron: "ka-LOS",       english: "good / nice",           type: "adjective"  },
+  { greek: "ωραίος",      pron: "o-RE-os",      english: "beautiful / lovely",    type: "adjective"  },
+  { greek: "κακός",       pron: "ka-KOS",       english: "bad",                   type: "adjective"  },
+
+  // ── SET 5 · Level 2 · Around the Home ───────────────────────────────────
+  { greek: "σπίτι",       pron: "SPEE-tee",     english: "house / home",          type: "noun"       },
+  { greek: "δωμάτιο",     pron: "dho-MA-tee-o", english: "room",                  type: "noun"       },
+  { greek: "κουζίνα",     pron: "koo-ZEE-na",   english: "kitchen",               type: "noun"       },
+  { greek: "μπάνιο",      pron: "BA-nyoh",      english: "bathroom",              type: "noun"       },
+  { greek: "κρεβάτι",     pron: "kre-VA-tee",   english: "bed",                   type: "noun"       },
+  { greek: "τραπέζι",     pron: "tra-PE-zee",   english: "table",                 type: "noun"       },
+  { greek: "καρέκλα",     pron: "ka-RE-kla",    english: "chair",                 type: "noun"       },
+  { greek: "πόρτα",       pron: "POR-ta",       english: "door",                  type: "noun"       },
+  { greek: "παράθυρο",    pron: "pa-RA-thee-ro", english: "window",               type: "noun"       },
+  { greek: "τηλέφωνο",    pron: "tee-LE-fo-no", english: "telephone / phone",     type: "noun"       },
+
+  // ── SET 6 · Level 3 · Food & Drink ──────────────────────────────────────
+  { greek: "ψωμί",        pron: "pso-MEE",      english: "bread",                 type: "noun"       },
+  { greek: "τυρί",        pron: "tee-REE",      english: "cheese",                type: "noun"       },
+  { greek: "κρέας",       pron: "KRE-as",       english: "meat",                  type: "noun"       },
+  { greek: "ψάρι",        pron: "PSA-ree",      english: "fish",                  type: "noun"       },
+  { greek: "φρούτο",      pron: "FROO-to",      english: "fruit",                 type: "noun"       },
+  { greek: "λαχανικά",    pron: "la-kha-nee-KA",english: "vegetables",            type: "noun"       },
+  { greek: "καφές",       pron: "ka-FES",       english: "coffee",                type: "noun"       },
+  { greek: "κρασί",       pron: "kra-SEE",      english: "wine",                  type: "noun"       },
+  { greek: "τρώω",        pron: "TRO-o",        english: "I eat",                 type: "verb"       },
+  { greek: "πίνω",        pron: "PEE-no",       english: "I drink",               type: "verb"       },
+
+  // ── SET 7 · Level 3 · Getting Around ────────────────────────────────────
+  { greek: "δρόμος",      pron: "DHRO-mos",     english: "road / street",         type: "noun"       },
+  { greek: "λεωφορείο",   pron: "le-o-fo-REE-o",english: "bus",                   type: "noun"       },
+  { greek: "τρένο",       pron: "TRE-no",       english: "train",                 type: "noun"       },
+  { greek: "αεροπλάνο",   pron: "a-e-ro-PLA-no",english: "airplane",              type: "noun"       },
+  { greek: "αυτοκίνητο",  pron: "af-to-KEE-nee-to",english: "car",               type: "noun"       },
+  { greek: "σταθμός",     pron: "stath-MOS",    english: "station",               type: "noun"       },
+  { greek: "αεροδρόμιο",  pron: "a-e-ro-DHRO-mee-o",english: "airport",          type: "noun"       },
+  { greek: "δεξιά",       pron: "dhek-SYAH",    english: "right (direction)",     type: "adverb"     },
+  { greek: "αριστερά",    pron: "a-rees-te-RA", english: "left (direction)",      type: "adverb"     },
+  { greek: "ευθεία",      pron: "ef-THEE-a",    english: "straight ahead",        type: "adverb"     },
+
+  // ── SET 8 · Level 3 · Shopping & Money ──────────────────────────────────
+  { greek: "χρήματα",     pron: "KHREE-ma-ta",  english: "money",                 type: "noun"       },
+  { greek: "τιμή",        pron: "tee-MEE",      english: "price",                 type: "noun"       },
+  { greek: "κατάστημα",   pron: "ka-TAS-tee-ma",english: "shop / store",          type: "noun"       },
+  { greek: "αγορά",       pron: "a-go-RA",      english: "market / purchase",     type: "noun"       },
+  { greek: "φθηνός",      pron: "fthee-NOS",    english: "cheap / inexpensive",   type: "adjective"  },
+  { greek: "ακριβός",     pron: "a-kree-VOS",   english: "expensive",             type: "adjective"  },
+  { greek: "αγοράζω",     pron: "a-go-RA-zo",   english: "I buy",                 type: "verb"       },
+  { greek: "πουλώ",       pron: "poo-LO",       english: "I sell",                type: "verb"       },
+  { greek: "πληρώνω",     pron: "plee-RO-no",   english: "I pay",                 type: "verb"       },
+  { greek: "λογαριασμός", pron: "lo-ga-ree-az-MOS",english: "bill / account",    type: "noun"       },
+
+  // ── SET 9 · Level 4 · Feelings & Health ─────────────────────────────────
+  { greek: "χαρούμενος",  pron: "kha-ROO-me-nos",english: "happy / cheerful",    type: "adjective"  },
+  { greek: "λυπημένος",   pron: "lee-pee-ME-nos",english: "sad",                 type: "adjective"  },
+  { greek: "κουρασμένος", pron: "koo-raz-ME-nos",english: "tired",               type: "adjective"  },
+  { greek: "αρρώστος",    pron: "a-ROS-tos",    english: "sick / ill",            type: "adjective"  },
+  { greek: "υγεία",       pron: "ee-YEE-a",     english: "health",                type: "noun"       },
+  { greek: "πόνος",       pron: "PO-nos",       english: "pain / ache",           type: "noun"       },
+  { greek: "γιατρός",     pron: "ya-TROS",      english: "doctor",                type: "noun"       },
+  { greek: "νοσοκομείο",  pron: "no-so-ko-MEE-o",english: "hospital",            type: "noun"       },
+  { greek: "φάρμακο",     pron: "FAR-ma-ko",    english: "medicine / drug",       type: "noun"       },
+  { greek: "αγάπη",       pron: "a-GA-pee",     english: "love",                  type: "noun"       },
+
+  // ── SET 10 · Level 4 · Weather & Nature ─────────────────────────────────
+  { greek: "καιρός",      pron: "ke-ROS",       english: "weather",               type: "noun"       },
+  { greek: "ήλιος",       pron: "EE-lee-os",    english: "sun",                   type: "noun"       },
+  { greek: "βροχή",       pron: "vro-KHEE",     english: "rain",                  type: "noun"       },
+  { greek: "χιόνι",       pron: "KHYO-nee",     english: "snow",                  type: "noun"       },
+  { greek: "άνεμος",      pron: "A-ne-mos",     english: "wind",                  type: "noun"       },
+  { greek: "θάλασσα",     pron: "THA-la-sa",    english: "sea / ocean",           type: "noun"       },
+  { greek: "βουνό",       pron: "voo-NO",       english: "mountain",              type: "noun"       },
+  { greek: "ζεστός",      pron: "ze-STOS",      english: "warm / hot",            type: "adjective"  },
+  { greek: "κρύος",       pron: "KREE-os",      english: "cold",                  type: "adjective"  },
+  { greek: "συννεφιά",    pron: "see-ne-FYAH",  english: "cloudy / overcast",     type: "noun"       },
+
+  // ── SET 11 · Level 4 · Work & Study ─────────────────────────────────────
+  { greek: "δουλειά",     pron: "dhoo-LYAH",    english: "work / job",            type: "noun"       },
+  { greek: "σχολείο",     pron: "skhoh-LEE-o",  english: "school",                type: "noun"       },
+  { greek: "πανεπιστήμιο",pron: "pa-ne-pees-TEE-mee-o",english: "university",   type: "noun"       },
+  { greek: "δάσκαλος",    pron: "DHAS-ka-los",  english: "teacher",               type: "noun"       },
+  { greek: "μαθητής",     pron: "ma-thee-TEES", english: "student / pupil",       type: "noun"       },
+  { greek: "γραφείο",     pron: "gra-FEE-o",    english: "office / desk",         type: "noun"       },
+  { greek: "βιβλίο",      pron: "veev-LEE-o",   english: "book",                  type: "noun"       },
+  { greek: "μαθαίνω",     pron: "ma-THE-no",    english: "I learn",               type: "verb"       },
+  { greek: "γράφω",       pron: "GRA-fo",       english: "I write",               type: "verb"       },
+  { greek: "διαβάζω",     pron: "dhya-VA-zo",   english: "I read / I study",      type: "verb"       },
+
+  // ── SET 12 · Level 5 · Actions & Verbs II ───────────────────────────────
+  { greek: "σκέφτομαι",   pron: "SKEF-to-me",   english: "I think",               type: "verb"       },
+  { greek: "καταλαβαίνω", pron: "ka-ta-la-VE-no",english: "I understand",        type: "verb"       },
+  { greek: "ξέρω",        pron: "KSE-ro",       english: "I know",                type: "verb"       },
+  { greek: "μπορώ",       pron: "bo-RO",        english: "I can / I am able",     type: "verb"       },
+  { greek: "πρέπει",      pron: "PRE-pee",      english: "must / it is necessary",type: "verb"       },
+  { greek: "αρέσει",      pron: "a-RE-see",     english: "it pleases / I like",   type: "verb"       },
+  { greek: "ξεχνώ",       pron: "ksekh-NO",     english: "I forget",              type: "verb"       },
+  { greek: "θυμάμαι",     pron: "thee-MA-me",   english: "I remember",            type: "verb"       },
+  { greek: "περιμένω",    pron: "pe-ree-ME-no", english: "I wait / I expect",     type: "verb"       },
+  { greek: "αποφασίζω",   pron: "a-po-fa-SEE-zo",english: "I decide",            type: "verb"       },
+
+  // ── SET 13 · Level 5 · Abstract & Complex ───────────────────────────────
+  { greek: "ελευθερία",   pron: "e-lef-the-REE-a",english: "freedom / liberty",  type: "noun"       },
+  { greek: "αλήθεια",     pron: "a-LEE-thee-a", english: "truth",                 type: "noun"       },
+  { greek: "πολιτισμός",  pron: "po-lee-teez-MOS",english: "culture / civilisation",type: "noun"    },
+  { greek: "κοινωνία",    pron: "kee-no-NEE-a", english: "society",               type: "noun"       },
+  { greek: "πρόβλημα",    pron: "PROV-lee-ma",  english: "problem",               type: "noun"       },
+  { greek: "λύση",        pron: "LEE-see",      english: "solution",              type: "noun"       },
+  { greek: "ευκαιρία",    pron: "ef-ke-REE-a",  english: "opportunity / chance",  type: "noun"       },
+  { greek: "αποτέλεσμα",  pron: "a-po-TE-les-ma",english: "result / outcome",    type: "noun"       },
+  { greek: "συμφωνώ",     pron: "seem-fo-NO",   english: "I agree",               type: "verb"       },
+  { greek: "διαφωνώ",     pron: "dhya-fo-NO",   english: "I disagree",            type: "verb"       },
+];
+
+// All unique english answers for distractors
+const ALL_ENGLISH = WORDS.map(w => w.english);
+
+let currentSetIndex = 0;
+let currentWords = [];
+let masteredWords = [];
+let testQueue = [];
+let testResults = [];
+let currentQ = 0;
+let correctCount = 0;
+let totalAttempts = 0;
+let streak = 0;
+
+function getSet(index) {
+  return WORDS.slice(index * 10, (index + 1) * 10);
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function levelStars(level) {
+  const labels = ['', 'Beginner', 'Elementary', 'Intermediate', 'Upper-Intermediate', 'Advanced'];
+  let html = '<div class="set-level-stars">';
+  for (let i = 1; i <= 5; i++) {
+    html += `<span class="star${i <= level ? ' lit' : ''}">★</span>`;
+  }
+  html += `<span class="level-label">${labels[level]}</span></div>`;
+  return html;
+}
+
+function init() {
+  currentWords = getSet(currentSetIndex);
+  renderStudy();
+  updateStats();
+}
+
+function renderStudy() {
+  show('study-screen');
+  const meta = SETS_META[currentSetIndex] || { level: 1, theme: "Greek Words", emoji: "📖" };
+
+  document.getElementById('set-header').innerHTML = `
+    <span class="set-emoji">${meta.emoji}</span>
+    <div class="set-info">
+      <div class="set-theme">${meta.theme}</div>
+      ${levelStars(meta.level)}
+    </div>
+  `;
+
+  const grid = document.getElementById('word-grid');
+  grid.innerHTML = '';
+  currentWords.forEach((w, i) => {
+    const card = document.createElement('div');
+    card.className = 'word-card';
+    card.style.animationDelay = `${i * 0.05}s`;
+    card.innerHTML = `
+      <div class="word-card-top">
+        <div class="greek-word">${w.greek}</div>
+        <button class="speak-btn" onclick="speak('${w.greek.replace(/'/g, "\\'")}')" title="Hear pronunciation">🔊</button>
+      </div>
+      <div class="word-type">${w.type}</div>
+      <div class="english-word">${w.english}</div>
+      <div class="pronunciation">[ ${w.pron} ]</div>
+    `;
+    grid.appendChild(card);
+  });
+  updateProgress(0);
+}
+
+function buildTestQueue() {
+  // All 10 current words, shuffled
+  let queue = shuffle([...currentWords].map(w => ({ ...w, isRefresher: false })));
+
+  // Add 2-3 refresher words from past mastered (if any)
+  if (masteredWords.length > 0) {
+    const refreshers = shuffle([...masteredWords]).slice(0, Math.min(3, masteredWords.length));
+    refreshers.forEach(w => queue.push({ ...w, isRefresher: true }));
+  }
+
+  return queue;
+}
+
+function startTest() {
+  testQueue = buildTestQueue();
+  testResults = new Array(testQueue.length).fill(null);
+  currentQ = 0;
+  correctCount = 0;
+  totalAttempts = 0;
+  show('test-screen');
+  renderDots();
+  showQuestion();
+}
+
+function renderDots() {
+  const dots = document.getElementById('q-dots');
+  dots.innerHTML = '';
+  testQueue.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'q-dot' + (i === 0 ? ' active' : '');
+    d.id = `dot-${i}`;
+    dots.appendChild(d);
+  });
+}
+
+function showQuestion() {
+  const q = testQueue[currentQ];
+  document.getElementById('q-greek').textContent = q.greek;
+  document.getElementById('q-pron').textContent = `[ ${q.pron} ]`;
+
+  const badge = document.getElementById('refresher-badge');
+  badge.style.display = q.isRefresher ? 'inline-block' : 'none';
+
+  // Build choices: correct + 3 distractors
+  const distractors = shuffle(ALL_ENGLISH.filter(e => e !== q.english)).slice(0, 3);
+  const choices = shuffle([q.english, ...distractors]);
+
+  const container = document.getElementById('choices');
+  container.innerHTML = '';
+  choices.forEach(ans => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.textContent = ans;
+    btn.onclick = () => handleAnswer(ans, q.english, btn);
+    container.appendChild(btn);
+  });
+
+  hideFeedback();
+}
+
+function handleAnswer(selected, correct, clickedBtn) {
+  totalAttempts++;
+  const allBtns = document.querySelectorAll('.choice-btn');
+  allBtns.forEach(b => {
+    b.disabled = true;
+    if (b.textContent === correct) b.classList.add('correct-answer');
+  });
+
+  const dot = document.getElementById(`dot-${currentQ}`);
+
+  if (selected === correct) {
+    clickedBtn.classList.add('correct-answer');
+    correctCount++;
+    streak++;
+    testResults[currentQ] = 'correct';
+    dot.className = 'q-dot correct';
+    showFeedback(true);
+  } else {
+    clickedBtn.classList.add('wrong-answer');
+    streak = 0;
+    testResults[currentQ] = 'wrong';
+    dot.className = 'q-dot wrong';
+    showFeedback(false, correct);
+  }
+
+  document.getElementById('stat-streak').textContent = streak;
+
+  setTimeout(() => {
+    currentQ++;
+    if (currentQ < testQueue.length) {
+      // Update dot
+      const nextDot = document.getElementById(`dot-${currentQ}`);
+      if (nextDot) nextDot.className = 'q-dot active';
+      // Progress
+      const baseProgress = Math.round((currentQ / testQueue.length) * 100);
+      updateProgress(baseProgress);
+      showQuestion();
+    } else {
+      finishTest();
+    }
+  }, 1400);
+}
+
+function showFeedback(correct, rightAnswer) {
+  const bar = document.getElementById('feedback-bar');
+  if (correct) {
+    bar.textContent = shuffle(["Excellent! ✨", "Μπράβο! 🌟", "Perfect! ✓", "Well done! 🎉"])[0];
+    bar.className = 'feedback-bar show good';
+  } else {
+    bar.textContent = `The answer was: "${rightAnswer}"`;
+    bar.className = 'feedback-bar show bad';
+  }
+}
+
+function hideFeedback() {
+  document.getElementById('feedback-bar').className = 'feedback-bar';
+}
+
+function finishTest() {
+  updateProgress(100);
+
+  // Check if all 10 current words were answered correctly (at least once)
+  const currentWordGreek = new Set(currentWords.map(w => w.greek));
+  const correctGreek = new Set(
+    testQueue.filter((q, i) => testResults[i] === 'correct' && !q.isRefresher).map(q => q.greek)
+  );
+  const allPassed = currentWords.every(w => correctGreek.has(w.greek));
+
+
+  // Add current words to mastered pool
+  if (allPassed) {
+    masteredWords.push(...currentWords);
+  }
+
+  // Show complete screen
+  show('complete-screen');
+
+  const accuracy = Math.round((correctCount / totalAttempts) * 100);
+  const titles = allPassed
+    ? ["Ωραία! Excellent work!", "Τέλεια! Set complete!", "Μπράβο! All words mastered!"]
+    : ["Good effort! Keep going!", "Almost there! Let's try again."];
+
+  document.getElementById('complete-title').textContent = shuffle(titles)[0];
+  document.getElementById('complete-sub').textContent = allPassed
+    ? `You mastered all 10 words. On to the next set!`
+    : `${correctCount} of ${totalAttempts} correct — ${accuracy}% accuracy`;
+
+  document.getElementById('sc-correct').textContent = correctCount;
+  document.getElementById('sc-attempts').textContent = totalAttempts;
+  document.getElementById('sc-mastered').textContent = masteredWords.length;
+  updateStats();
+}
+
+function nextSet() {
+  currentSetIndex++;
+  if (currentSetIndex * 10 >= WORDS.length) {
+    // Loop back (or extend — we loop for now)
+    currentSetIndex = 0;
+    masteredWords = [];
+  }
+  currentWords = getSet(currentSetIndex);
+  updateStats();
+  renderStudy();
+}
+
+function updateStats() {
+  document.getElementById('stat-mastered').textContent = masteredWords.length;
+  document.getElementById('stat-set').textContent = currentSetIndex + 1;
+  document.getElementById('stat-streak').textContent = streak;
+  const meta = SETS_META[currentSetIndex] || { level: 1 };
+  const levelNames = ['', '⭐', '⭐⭐', '⭐⭐⭐', '⭐⭐⭐⭐', '⭐⭐⭐⭐⭐'];
+  document.getElementById('stat-level').textContent = levelNames[meta.level];
+}
+
+function updateProgress(pct) {
+  document.getElementById('progress-fill').style.width = `${pct}%`;
+  document.getElementById('progress-text').textContent =
+    `${Math.round(pct / 10)} / 10 words in set ${currentSetIndex + 1} of ${SETS_META.length}`;
+}
+
+// ── Text-to-Speech ────────────────────────────────────────────────────────
+let greekVoice = null;
+let ttsReady = false;
+
+function initTTS() {
+  if (!window.speechSynthesis) return;
+  const load = () => {
+    const voices = speechSynthesis.getVoices();
+    // Prefer a voice explicitly for Greek (el-GR or el)
+    greekVoice = voices.find(v => v.lang.startsWith('el')) || null;
+    ttsReady = true;
+    // Show notice if no Greek voice found
+    const notice = document.getElementById('tts-notice');
+    if (!greekVoice && notice) notice.classList.add('show');
+  };
+  if (speechSynthesis.getVoices().length) { load(); }
+  else { speechSynthesis.addEventListener('voiceschanged', load, { once: true }); }
+}
+
+function speak(text) {
+  if (!window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const utt = new SpeechSynthesisUtterance(text);
+  utt.lang = 'el-GR';
+  utt.rate = 0.85;
+  utt.pitch = 1;
+  if (greekVoice) utt.voice = greekVoice;
+
+  // Visual feedback on speak buttons
+  const activeBtns = document.querySelectorAll('.speak-btn.speaking, .q-speak-btn.speaking');
+  activeBtns.forEach(b => b.classList.remove('speaking'));
+
+  // Find and animate the clicked card button (for study cards)
+  // For question card we handle separately
+  utt.onstart = () => {
+    document.querySelectorAll('.speak-btn').forEach(b => {
+      // match by looking at parent card's greek word
+      const greekEl = b.closest('.word-card')?.querySelector('.greek-word');
+      if (greekEl && greekEl.textContent === text) b.classList.add('speaking');
+    });
+    const qBtn = document.getElementById('q-speak-btn');
+    if (qBtn) {
+      const qGreek = document.getElementById('q-greek')?.textContent;
+      if (qGreek === text) qBtn.classList.add('speaking');
+    }
+  };
+  utt.onend = () => {
+    document.querySelectorAll('.speaking').forEach(b => b.classList.remove('speaking'));
+  };
+  utt.onerror = () => {
+    document.querySelectorAll('.speaking').forEach(b => b.classList.remove('speaking'));
+  };
+
+  speechSynthesis.speak(utt);
+}
+
+function speakCurrent() {
+  const text = document.getElementById('q-greek')?.textContent;
+  if (text) speak(text);
+}
+
+// Auto-speak when a new question appears
+let autoSpeak = false; // keep false by default — user can tap manually
+
+function show(id) {
+  ['study-screen', 'test-screen', 'complete-screen'].forEach(s => {
+    document.getElementById(s).classList.remove('active');
+  });
+  document.getElementById(id).classList.add('active');
+}
+
+initTTS();
+init();
+</script>
+</body>
+</html>
